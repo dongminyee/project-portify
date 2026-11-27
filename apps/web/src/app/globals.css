@@ -1,0 +1,16 @@
+@import "tailwindcss";
+body { margin: 0; background: #f8fafc; color: #0f172a; font-family: Arial, sans-serif; }
+
+:root {
+  --ink: #18372f;
+  --muted: #52665d;
+  --line: #cad1c4;
+  --green: #174f40;
+  --serif: "Instrument Serif", Georgia, serif;
+}
+  .portify-wordmark { display: inline-flex; align-items: center; font: 34px var(--serif); letter-spacing: -1.6px; gap: 10px; }
+  .portify-wordmark i {
+    width: 25px; height: 29px;
+    background: repeating-linear-gradient(90deg, #ccdf99 0 5px, transparent 5px 8px);
+    clip-path: polygon(0 62%, 100% 0, 100% 40%, 0 100%);
+  }

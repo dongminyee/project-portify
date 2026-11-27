@@ -1,0 +1,49 @@
+{
+  "name": "@portify/api",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
+    "lint": "eslint src test prisma/seed.ts --ignore-pattern src/generated/**",
+    "db:generate": "prisma generate",
+    "db:seed": "npm run db:generate && prisma db seed",
+    "db:seed:real": "npm run db:seed",
+    "db:validate": "prisma validate",
+    "db:check": "npm run db:generate && tsx src/database/check-connection.ts",
+    "predev": "npm run db:generate",
+    "prebuild": "npm run db:generate",
+    "pretypecheck": "npm run db:generate",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:migrate:deploy": "prisma migrate deploy",
+    "db:migrate:status": "prisma migrate status",
+    "test:integration": "npm run db:generate && tsx test/run-schema-tests.ts"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.0.0",
+    "@nestjs/core": "^11.0.0",
+    "@nestjs/jwt": "^12.0.5",
+    "@nestjs/platform-express": "^11.0.0",
+    "@nestjs/throttler": "^6.7.1",
+    "@prisma/adapter-mariadb": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "argon2": "^0.45.2",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "cookie": "^1.1.1",
+    "dotenv": "^16.4.7",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "^11.2.8",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.0.0",
+    "prisma": "^7.10.1",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.0.0"
+  }
+}

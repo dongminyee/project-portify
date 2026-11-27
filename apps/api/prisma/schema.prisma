@@ -1,0 +1,154 @@
+generator client {
+  provider = "prisma-client"
+  output = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model User {
+  id              String      @id @default(uuid()) @db.Char(36)
+  emailNormalized String      @unique @map("email_normalized") @db.VarChar(254)
+  passwordHash    String      @map("password_hash") @db.VarChar(255)
+  createdAt       DateTime    @default(now()) @map("created_at") @db.DateTime(6)
+  updatedAt       DateTime    @updatedAt @map("updated_at") @db.DateTime(6)
+  portfolios      Portfolio[]
+  authSessions    AuthSession[]
+
+  @@map("users")
+}
+
+model Portfolio {
+  id          String   @id @default(uuid()) @db.Char(36)
+  userId      String   @map("user_id") @db.Char(36)
+  name        String   @db.VarChar(100)
+  description String?  @db.VarChar(1000)
+  currency    String   @default("USD") @db.VarChar(3)
+  version     Int      @default(1)
+  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.DateTime(6)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  transactions      Transaction[]
+  targetAllocations TargetAllocation[]
+
+  @@index([userId, createdAt, id])
+  @@map("portfolios")
+}
+
+model AuthSession {
+  id               String    @id @default(uuid()) @db.Char(36)
+  userId           String    @map("user_id") @db.Char(36)
+  refreshTokenHash String    @unique @map("refresh_token_hash") @db.VarChar(64)
+  expiresAt        DateTime  @map("expires_at") @db.DateTime(6)
+  revokedAt        DateTime? @map("revoked_at") @db.DateTime(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.DateTime(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.DateTime(6)
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("auth_sessions")
+}
+
+enum AssetType {
+  STOCK
+  ETF
+
+  @@map("asset_type")
+}
+
+model Asset {
+  id          String    @id @default(uuid()) @db.Char(36)
+  exchangeMic String    @map("exchange_mic") @db.VarChar(4)
+  symbol      String    @db.VarChar(32)
+  name        String    @db.VarChar(255)
+  type        AssetType
+  currency    String    @default("USD") @db.VarChar(3)
+  isActive    Boolean   @default(true) @map("is_active")
+
+  transactions      Transaction[]
+  marketQuotes      MarketQuote[]
+  dailyPrices       DailyPrice[]
+  targetAllocations TargetAllocation[]
+
+  @@unique([exchangeMic, symbol])
+  @@map("assets")
+}
+
+enum TransactionSide {
+  BUY
+  SELL
+
+  @@map("transaction_side")
+}
+
+model Transaction {
+  id              String          @id @default(uuid()) @db.Char(36)
+  portfolioId     String          @map("portfolio_id") @db.Char(36)
+  assetId         String          @map("asset_id") @db.Char(36)
+  side            TransactionSide
+  quantity        Decimal         @db.Decimal(20, 8)
+  unitPrice       Decimal         @map("unit_price") @db.Decimal(28, 8)
+  fee             Decimal         @default(0) @db.Decimal(28, 8)
+  executedAt      DateTime        @map("executed_at") @db.DateTime(6)
+  ledgerOrder     BigInt          @unique @default(autoincrement()) @map("ledger_order")
+  clientRequestId String          @map("client_request_id") @db.Char(36)
+  creationFingerprint String? @map("creation_fingerprint") @db.Char(64)
+  version         Int             @default(1)
+  createdAt       DateTime        @default(now()) @map("created_at") @db.DateTime(6)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.DateTime(6)
+  portfolio       Portfolio       @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  asset           Asset           @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  @@unique([portfolioId, clientRequestId])
+  @@index([portfolioId, executedAt, ledgerOrder])
+  @@index([portfolioId, assetId, executedAt, ledgerOrder])
+  @@map("transactions")
+}
+
+model MarketQuote {
+  assetId   String   @map("asset_id") @db.Char(36)
+  source    String   @db.VarChar(64)
+  price     Decimal  @db.Decimal(28, 8)
+  priceAsOf DateTime @map("price_as_of") @db.DateTime(6)
+  fetchedAt DateTime @map("fetched_at") @db.DateTime(6)
+  asset     Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@id([assetId, source])
+  @@map("market_quotes")
+}
+
+enum PriceAdjustmentBasis {
+  RAW
+  ADJUSTED
+
+  @@map("price_adjustment_basis")
+}
+
+model DailyPrice {
+  assetId         String               @map("asset_id") @db.Char(36)
+  source          String               @db.VarChar(64)
+  tradingDate     DateTime             @map("trading_date") @db.Date
+  close           Decimal              @db.Decimal(28, 8)
+  adjustmentBasis PriceAdjustmentBasis @map("adjustment_basis")
+  fetchedAt       DateTime             @map("fetched_at") @db.DateTime(6)
+  asset           Asset                @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@id([assetId, source, tradingDate])
+  @@map("daily_prices")
+}
+
+model TargetAllocation {
+  portfolioId String    @map("portfolio_id") @db.Char(36)
+  assetId     String    @map("asset_id") @db.Char(36)
+  weightBps   Int       @map("weight_bps")
+  portfolio   Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  asset       Asset     @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  @@id([portfolioId, assetId])
+  @@index([assetId])
+  @@map("target_allocations")
+}
